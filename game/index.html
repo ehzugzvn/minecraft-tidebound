@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIDEBOUND — a voxel tide survival</title>
+<link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+<canvas id="game" aria-label="TIDEBOUND: a voxel island where the rising tide dissolves blocks. Build above the water and collect twelve pearls."></canvas>
+
+<div id="ui">
+  <div id="vignette"></div>
+  <div id="underwater-fx"></div>
+
+  <div id="hud" class="hidden">
+    <div class="hud-top">
+      <div class="panel pearls-panel">
+        <span class="pearl-icon"></span>
+        <div class="pearl-copy">
+          <span class="label">PEARLS CLAIMED</span>
+          <span class="pearl-value"><span id="pearl-count">0</span><span class="pearl-total">/12</span></span>
+        </div>
+      </div>
+
+      <div class="panel tide-panel">
+        <div class="tide-row">
+          <span class="label">TIDE</span>
+          <span id="tide-phase">RISING</span>
+          <span id="tide-time">1:30</span>
+        </div>
+        <div class="tide-track">
+          <div id="tide-fill"></div>
+          <span class="tide-low">LOW</span>
+          <span class="tide-high">HIGH</span>
+        </div>
+        <div class="tide-caption" id="tide-caption">The island is dry. Dive for pearls.</div>
+      </div>
+
+      <div class="panel compass-panel">
+        <span id="compass-arrow">&#9650;</span>
+        <div class="compass-copy">
+          <span class="label">NEAREST PEARL</span>
+          <span id="compass-dist">--</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="warning">THE FLOOD IS HERE &mdash; GET ABOVE THE WATER</div>
+    <div id="crosshair"></div>
+
+    <div class="hud-bottom">
+      <div id="oxygen-panel">
+        <div class="oxy-row"><span class="label">OXYGEN</span><span id="oxy-value">100%</span></div>
+        <div class="oxy-track"><div id="oxy-fill"></div></div>
+      </div>
+
+      <div id="hotbar">
+        <button class="slot selected" data-type="5" type="button">
+          <span class="swatch" style="--c:#9aa6bd"></span><kbd>1</kbd><em>SLATE</em>
+        </button>
+        <button class="slot" data-type="6" type="button">
+          <span class="swatch" style="--c:#ff7196"></span><kbd>2</kbd><em>CORAL</em>
+        </button>
+        <button class="slot" data-type="2" type="button">
+          <span class="swatch" style="--c:#e7ce9b"></span><kbd>3</kbd><em>SAND</em>
+        </button>
+      </div>
+      <div id="hint">LMB mine &middot; RMB build &middot; WASD move &middot; SPACE jump / swim &middot; 1&ndash;3 block &middot; R restart</div>
+    </div>
+
+    <div id="toast"></div>
+  </div>
+
+  <div id="title-screen" class="screen">
+    <div class="scrim"></div>
+    <div class="title-inner">
+      <div class="kicker">A VOXEL SURVIVAL &middot; MAKE FUN</div>
+      <h1 class="wordmark">TIDE<span>BOUND</span></h1>
+      <p class="tagline">The sea is the clock. Every block it covers dissolves. Build above the flood, dive the exposed reef, and carry twelve pearls home before the water takes everything.</p>
+      <div class="twist-row"><span class="chip">TWIST</span> The tide is both the timer and the eraser.</div>
+      <button id="start-btn" class="cta" type="button">ENTER THE TIDE</button>
+      <div class="controls-grid">
+        <div><b>WASD</b><span>walk / swim</span></div>
+        <div><b>SPACE</b><span>jump / rise</span></div>
+        <div><b>MOUSE</b><span>look around</span></div>
+        <div><b>LMB / RMB</b><span>mine / build</span></div>
+        <div><b>1&ndash;3</b><span>choose block</span></div>
+        <div><b>R</b><span>restart run</span></div>
+      </div>
+      <div class="footnote">Twelve pearls win &middot; empty lungs lose &middot; the tower is yours to raise. <span id="seed-label"></span></div>
+    </div>
+    <div class="title-side">
+      <div class="tidecard">
+        <div class="tidecard-label">NEXT FLOOD</div>
+        <div class="tidecard-value">90<span>s</span></div>
+        <div class="tidecard-bar"><i></i></div>
+        <div class="tidecard-sub">The water climbs 11 blocks. Build higher.</div>
+      </div>
+      <div class="title-credit">Three.js &middot; one deterministic seed &middot; no downloads</div>
+    </div>
+  </div>
+
+  <div id="win-screen" class="screen hidden">
+    <div class="panel end-panel win-panel">
+      <div class="end-kicker">TIDE SURVIVED</div>
+      <h2>TWELVE PEARLS.<br>ONE RISING SEA.</h2>
+      <p class="end-copy">You read the water, built above it, and came back with every pearl on the reef. The island kept what you raised.</p>
+      <div class="end-stats">
+        <div><span class="label">PEARLS</span><strong>12 / 12</strong></div>
+        <div><span class="label">SURVIVED</span><strong id="win-time">0:00</strong></div>
+        <div><span class="label">TIDES FACED</span><strong id="win-tides">1</strong></div>
+      </div>
+      <button id="win-restart" class="cta" type="button">DIVE AGAIN &nbsp;&middot;&nbsp; R</button>
+    </div>
+  </div>
+
+  <div id="lose-screen" class="screen hidden">
+    <div class="panel end-panel lose-panel">
+      <div class="end-kicker">THE SEA TOOK YOU</div>
+      <h2 id="lose-title">YOUR LUNGS<br>RAN OUT.</h2>
+      <p class="end-copy" id="lose-copy">The flood caught you under the surface. Next time, keep a tower above the tide line.</p>
+      <div class="end-stats">
+        <div><span class="label">PEARLS</span><strong id="lose-pearls">0 / 12</strong></div>
+        <div><span class="label">SURVIVED</span><strong id="lose-time">0:00</strong></div>
+        <div><span class="label">CAUSE</span><strong id="lose-cause">DROWNED</strong></div>
+      </div>
+      <button id="lose-restart" class="cta" type="button">TRY AGAIN &nbsp;&middot;&nbsp; R</button>
+    </div>
+  </div>
+
+  <div id="pause" class="hidden">
+    <div class="panel pause-panel">
+      <div class="end-kicker">PAUSED</div>
+      <p>Click to resume the tide.</p>
+    </div>
+  </div>
+</div>
+
+<script src="./vendor/three.min.js"></script>
+<script src="./src/random.js"></script>
+<script src="./src/world.js"></script>
+<script src="./src/water.js"></script>
+<script src="./src/render.js"></script>
+<script src="./src/particles.js"></script>
+<script src="./src/pearls.js"></script>
+<script src="./src/player.js"></script>
+<script src="./src/audio.js"></script>
+<script src="./src/hud.js"></script>
+<script src="./src/main.js"></script>
+</body>
+</html>

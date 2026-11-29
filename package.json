@@ -1,0 +1,11 @@
+{
+  "name": "tidebound",
+  "private": true,
+  "description": "Dev tooling for TIDEBOUND screenshots. The game in game/ is plain static files with no build step.",
+  "scripts": {
+    "shoot": "node tools/shoot.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.1"
+  }
+}
